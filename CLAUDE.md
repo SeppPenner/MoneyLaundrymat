@@ -40,7 +40,7 @@ sample. There is no `Updating.md`, no `HowToUse.md` and no `.github` folder.
 dotnet build src/MoneyLaundrymat.sln
 ```
 
-- Single target framework `net9.0`, no multi-targeting, no `RuntimeIdentifiers`. Nothing in the code
+- Single target framework `net10.0`, no multi-targeting, no `RuntimeIdentifiers`. Nothing in the code
   is Windows specific, the project is a plain console application.
 - All build properties live directly in `MoneyLaundrymat.csproj`. There is **no**
   `Directory.Build.props` in this repository.
@@ -82,9 +82,10 @@ Follow the surrounding code, it is consistent throughout every file:
 
 Do not silently "clean up" these, they are existing behaviour:
 
-- **`morelinq` is referenced but never used.** `MoneyLaundrymat.csproj` pulls in `morelinq` 4.4.0,
-  there is no `using MoreLinq` and no call to any of its operators. `IDE0005` only reports unused
-  usings, not unused package references, so the build stays clean and nothing points at it.
+- **`morelinq` was removed in version 1.0.6.0.** It had been referenced since the first release
+  without a single `using MoreLinq` or a call to any of its operators. `IDE0005` only reports unused
+  usings, not unused package references, which is why the build stayed clean and nothing pointed at
+  it. Do not "restore" it, add it back only together with the code that uses it.
 - **The amounts in `result.wsd` follow the current culture.** `SaveChartToFile` writes
   `$"{sum} Euro"`, so a German machine produces `499230,64 Euro` and an English one
   `499230.64 Euro`. The committed `example/result.wsd` was written on a German machine. PlantUML does
