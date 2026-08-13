@@ -43,7 +43,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine(ex.StackTrace);
+            Console.WriteLine($"{ex.Message}{Environment.NewLine}{Environment.NewLine}{ex.StackTrace}");
         }
     }
 

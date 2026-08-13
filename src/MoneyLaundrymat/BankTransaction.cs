@@ -20,11 +20,12 @@ public class BankTransaction
     /// <param name="fromAccountId">The from account identifier.</param>
     /// <param name="toAccountId">The to account identifier.</param>
     /// <param name="amount">The amount.</param>
+    /// <exception cref="ArgumentException">Thrown if the amount is negative.</exception>
     public BankTransaction(long fromAccountId, long toAccountId, decimal amount)
     {
         if (amount < 0)
         {
-            throw new ArgumentException(nameof(amount));
+            throw new ArgumentException("The amount must not be negative.", nameof(amount));
         }
 
         this.FromAccountId = fromAccountId;
