@@ -146,41 +146,7 @@ public static class Program
     /// </summary>
     private static void SaveChartToFile()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("@startuml");
-        sb.AppendLine(string.Empty);
-        sb.AppendLine("skinparam componentStyle uml2");
-
-        foreach (var account in Accounts)
-        {
-            if (account.AccountType is AccountType.Start)
-            {
-                sb.AppendLine($"component \"Start\" as Account{account.Id} {{");
-                sb.AppendLine("}");
-            }
-            else if (account.AccountType is AccountType.End)
-            {
-                sb.AppendLine($"component \"End\" as Account{account.Id} {{");
-                sb.AppendLine("}");
-            }
-            else
-            {
-                sb.AppendLine($"component \"Account {account.Id}\" as Account{account.Id} {{");
-                sb.AppendLine("}");
-            }
-        }
-
-        foreach (var group in Transactions.GroupBy(t => new { From = t.FromAccountId, To = t.ToAccountId }))
-        {
-            var sum = group.Sum(i => i.Amount);
-            sb.AppendLine($"file \"{sum} Euro\" as {group.Key.From}To{group.Key.To}");
-            sb.AppendLine($"Account{group.Key.From} --> {group.Key.From}To{group.Key.To}");
-            sb.AppendLine($"{group.Key.From}To{group.Key.To} --> Account{group.Key.To}");
-        }
-
-        sb.AppendLine("@enduml");
-
-        File.WriteAllText("result.wsd", sb.ToString());
+        File.WriteAllText("result.wsd", ChartBuilder.BuildChart(Accounts, Transactions));
     }
 
     /// <summary>

@@ -10,8 +10,11 @@ arrived at the end account and then writes the resulting flow as a PlantUML comp
 published as a NuGet package and it has **no** installer: no `GeneratePackageOnBuild`, no push
 script, no Inno Setup, no `Setup` folder.
 
-One solution `src/MoneyLaundrymat.sln` with exactly one project,
-`src/MoneyLaundrymat/MoneyLaundrymat.csproj`, `OutputType` `Exe`, `ApplicationIcon` `Money.ico`.
+One solution `src/MoneyLaundrymat.sln` with exactly two projects:
+
+- `src/MoneyLaundrymat/MoneyLaundrymat.csproj`, `OutputType` `Exe`, `ApplicationIcon` `Money.ico`,
+  the actual program.
+- `src/MoneyLaundrymat.Tests/MoneyLaundrymat.Tests.csproj`, MSTest, added in version 1.0.6.0.
 
 Layout inside `src/MoneyLaundrymat`:
 
@@ -19,6 +22,10 @@ Layout inside `src/MoneyLaundrymat`:
   and `End` and catches everything around them. The three static fields `Accounts`, `Transactions`
   and `Random` are the entire state of the program, there is no dependency injection and no
   configuration. Keep new logic in that shape, one private static method per step.
+- `ChartBuilder.cs`: turns accounts and transactions into the PlantUML string. It was split out of
+  `Program.SaveChartToFile` in version 1.0.6.0 so that the chart can be tested without running the
+  simulation. `SaveChartToFile` is the only caller and does nothing but write the returned string to
+  the file.
 - `BankAccount.cs`: the account model, `Id`, `Amount` and `AccountType` plus `AddMoney` and
   `SubtractMoney`. `Amount` has a private setter, the two methods are the only way to change it.
 - `BankTransaction.cs`: an immutable record of one transfer, `FromAccountId`, `ToAccountId`,
@@ -30,6 +37,26 @@ Layout inside `src/MoneyLaundrymat`:
 - `License.txt`: a copy of the license that is copied to the output directory on every build.
 - `Money.ico`: the application icon.
 
+Layout inside `src/MoneyLaundrymat.Tests`:
+
+- `BankAccountTests.cs`: the values taken from the constructor, adding and subtracting, the ignored
+  negative amount and the silent no-op when more than the balance is asked for.
+- `BankTransactionTests.cs`: the values taken from the constructor, the allowed amount of zero and
+  the rejected negative amount including the parameter name of the exception.
+- `RandomExtensionsTests.cs`: the bounds, the rounding, the `decimals` parameter and the invariant
+  that a maximum with two decimals is never exceeded, which is what keeps `SubtractMoney` from
+  failing silently.
+- `ChartBuilderTests.cs`: the PlantUML markers, one component per account, the summed pairs, both
+  directions kept apart, the run without transactions and the culture dependent amounts.
+- `TestDataProvider.cs`: the three accounts and the three transactions both chart tests use, plus
+  the seed for the deterministic `Random`.
+- `GlobalUsings.cs`: all usings of the test project.
+
+The random tests draw 10000 values per case from a seeded `Random` instead of asserting one magic
+value. Seeded `Random` instances keep the old algorithm for compatibility, so the numbers are the
+same on every machine, but the assertions check properties, not literals, so they survive a change
+of that algorithm.
+
 Repository root: `README.md` (the only user documentation, badges and a single sentence),
 `Changelog.md`, `License.txt` (MIT), `.gitattributes`, `.gitignore` and `example/` with the rendered
 sample. There is no `Updating.md`, no `HowToUse.md` and no `.github` folder.
@@ -40,10 +67,14 @@ sample. There is no `Updating.md`, no `HowToUse.md` and no `.github` folder.
 dotnet build src/MoneyLaundrymat.sln
 ```
 
-- Single target framework `net10.0`, no multi-targeting, no `RuntimeIdentifiers`. Nothing in the code
-  is Windows specific, the project is a plain console application.
-- All build properties live directly in `MoneyLaundrymat.csproj`. There is **no**
-  `Directory.Build.props` in this repository.
+```powershell
+dotnet test src/MoneyLaundrymat.sln
+```
+
+- Single target framework `net10.0` in both projects, no multi-targeting, no `RuntimeIdentifiers`.
+  Nothing in the code is Windows specific, the program is a plain console application.
+- All build properties live directly in the two `.csproj` files and are duplicated there. There is
+  **no** `Directory.Build.props` in this repository.
 - `TreatWarningsAsErrors` is enabled, so every warning breaks the build, NuGet warnings (`NU****`)
   from restore included. A clean build reports zero warnings, keep it that way.
 - `NU1803` (HTTP source usage during restore) is the one warning suppressed via `NoWarn`. Fix
@@ -54,8 +85,14 @@ dotnet build src/MoneyLaundrymat.sln
 - Restore needs nuget.org. If a private feed is configured globally on the machine and answers 404
   for public packages, restore fails with `NU1301`. Then build with an explicit source:
   `dotnet build src/MoneyLaundrymat.sln --source https://api.nuget.org/v3/index.json`.
-- There are no tests in this repository. A behaviour change is verified by running the program and
-  looking at the written `result.wsd`. Never claim a run happened without running it.
+- Tests are MSTest, in the single test project `src/MoneyLaundrymat.Tests`, which follows the same
+  package set as the sibling repositories: `Microsoft.NET.Test.Sdk`, `MSTest.TestAdapter`,
+  `MSTest.TestFramework`, `coverlet.collector` and `GitVersion.MsBuild`. `dotnet test` runs 22 tests,
+  they need no network, no fixture outside the repository and they write no files, so a test run
+  leaves the working tree untouched.
+- The simulation itself is not covered. It is a random walk with a `Console.ReadLine` at the end,
+  so a behaviour change there is verified by running the program and looking at the written
+  `result.wsd`. Never claim a run or a test run happened without running it.
 
 ## Code conventions
 
@@ -86,7 +123,7 @@ Do not silently "clean up" these, they are existing behaviour:
   without a single `using MoreLinq` or a call to any of its operators. `IDE0005` only reports unused
   usings, not unused package references, which is why the build stayed clean and nothing pointed at
   it. Do not "restore" it, add it back only together with the code that uses it.
-- **The amounts in `result.wsd` follow the current culture.** `SaveChartToFile` writes
+- **The amounts in `result.wsd` follow the current culture.** `ChartBuilder.BuildChart` writes
   `$"{sum} Euro"`, so a German machine produces `499230,64 Euro` and an English one
   `499230.64 Euro`. The committed `example/result.wsd` was written on a German machine. PlantUML does
   not care, it is a label, but the file is not reproducible across cultures.
