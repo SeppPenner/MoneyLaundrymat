@@ -43,17 +43,19 @@ public class BankAccountTests
     }
 
     /// <summary>
-    /// Checks whether a negative amount is ignored instead of being added as a subtraction.
+    /// Checks whether a negative amount is rejected instead of being added as a subtraction, and whether the
+    /// account is left untouched by the rejected call.
     /// </summary>
     [TestMethod]
-    public void AddMoneyIgnoresANegativeAmount()
+    public void AddMoneyWithANegativeAmountThrows()
     {
         var account = new BankAccount(1, AccountType.Normal);
         account.AddMoney(50m);
 
-        account.AddMoney(-10m);
+        var exception = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => account.AddMoney(-10m));
 
-        Assert.AreEqual(50m, account.Amount);
+        Assert.AreEqual("amount", exception.ParamName);
+        Assert.AreEqual(50m, account.Amount, "The rejected call must not change the account.");
     }
 
     /// <summary>
@@ -85,31 +87,34 @@ public class BankAccountTests
     }
 
     /// <summary>
-    /// Checks whether a negative amount is ignored instead of being subtracted as an addition.
+    /// Checks whether a negative amount is rejected instead of being subtracted as an addition, and whether the
+    /// account is left untouched by the rejected call.
     /// </summary>
     [TestMethod]
-    public void SubtractMoneyIgnoresANegativeAmount()
+    public void SubtractMoneyWithANegativeAmountThrows()
     {
         var account = new BankAccount(1, AccountType.Normal);
         account.AddMoney(50m);
 
-        account.SubtractMoney(-10m);
+        var exception = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => account.SubtractMoney(-10m));
 
-        Assert.AreEqual(50m, account.Amount);
+        Assert.AreEqual("amount", exception.ParamName);
+        Assert.AreEqual(50m, account.Amount, "The rejected call must not change the account.");
     }
 
     /// <summary>
-    /// Checks whether an amount above the balance leaves the account untouched. The method fails silently here, it
-    /// returns without a hint, which is why the simulation must never ask for more than the account holds.
+    /// Checks whether an amount above the balance is reported instead of being swallowed. Up to version 1.0.6.0
+    /// the method returned without a hint, so the caller credited the receiving account and money appeared out of
+    /// nothing.
     /// </summary>
     [TestMethod]
-    public void SubtractMoneyIgnoresAnAmountAboveTheBalance()
+    public void SubtractMoneyAboveTheBalanceThrows()
     {
         var account = new BankAccount(1, AccountType.Normal);
         account.AddMoney(50m);
 
-        account.SubtractMoney(50.01m);
+        Assert.ThrowsExactly<InvalidOperationException>(() => account.SubtractMoney(50.01m));
 
-        Assert.AreEqual(50m, account.Amount, "An amount above the balance must not change the account.");
+        Assert.AreEqual(50m, account.Amount, "The rejected call must not change the account.");
     }
 }

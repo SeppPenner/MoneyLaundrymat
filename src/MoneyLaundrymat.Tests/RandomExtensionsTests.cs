@@ -99,8 +99,7 @@ public class RandomExtensionsTests
     /// <summary>
     /// Checks the invariant the simulation depends on. As long as the maximum itself carries at most two decimals,
     /// the rounding can never push the result above it. If it could, the simulation would ask an account for more
-    /// money than it holds, <see cref="BankAccount.SubtractMoney"/> would silently do nothing and the receiving
-    /// account would still be credited.
+    /// money than it holds and <see cref="BankAccount.SubtractMoney"/> would throw in the middle of a run.
     /// </summary>
     [TestMethod]
     public void NextDecimalNeverExceedsAMaximumWithTwoDecimals()

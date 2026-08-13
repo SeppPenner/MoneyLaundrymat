@@ -44,30 +44,34 @@ public class BankAccount
     /// Adds money to the account.
     /// </summary>
     /// <param name="amount">The amount.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the amount is negative.</exception>
     public void AddMoney(decimal amount)
     {
         if (amount < 0)
         {
-            return;
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "The amount must not be negative.");
         }
 
         this.Amount += amount;
     }
 
     /// <summary>
-    /// Subtracts money from the account.
+    /// Subtracts money from the account. Both guards throw instead of returning quietly, because every caller
+    /// credits the receiving account right after this call. A silent no-op here would create money out of nothing.
     /// </summary>
     /// <param name="amount">The amount.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the amount is negative.</exception>
+    /// <exception cref="InvalidOperationException">Thrown if the amount is above the balance of the account.</exception>
     public void SubtractMoney(decimal amount)
     {
         if (amount < 0)
         {
-            return;
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "The amount must not be negative.");
         }
 
         if (amount > this.Amount)
         {
-            return;
+            throw new InvalidOperationException($"The account {this.Id} holds {this.Amount} and cannot pay {amount}.");
         }
 
         this.Amount -= amount;

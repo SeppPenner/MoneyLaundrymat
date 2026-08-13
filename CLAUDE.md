@@ -130,13 +130,16 @@ Do not silently "clean up" these, they are existing behaviour:
 - **`result.wsd` lands in the working directory.** The path passed to `File.WriteAllText` is
   relative, so the file appears where the process was started, not next to the executable. Started
   from Visual Studio that is the output directory, started from a shell it is that shell's directory.
-- **`SubtractMoney` fails silently.** A negative amount or an amount above the balance makes the
-  method return without doing anything and without telling the caller. `RunSimulation` calls
-  `SubtractMoney` and then `AddMoney` unconditionally, so such a no-op would create money out of
-  nothing and still record a `BankTransaction`. It cannot happen today because every amount is drawn
-  from the sender's own balance and every balance stays at two decimals, which keeps
+- **`AddMoney` and `SubtractMoney` throw, they do not return quietly.** Up to version 1.0.6.0 both
+  methods returned without doing anything when the amount was negative, and `SubtractMoney` did the
+  same when the amount was above the balance. `RunSimulation` calls `SubtractMoney` and then
+  `AddMoney` unconditionally, so such a no-op created money out of nothing and still recorded a
+  `BankTransaction`. Since version 1.0.7.0 a negative amount raises an `ArgumentOutOfRangeException`
+  and an amount above the balance an `InvalidOperationException`, both before the balance is
+  touched. The exceptions are a tripwire, not control flow: no run reaches them today, because every
+  amount is drawn from the sender's own balance and every balance stays at two decimals, which keeps
   `Math.Round(value, 2)` from ever rounding above the maximum. Any change to the rounding or to the
-  starting amounts has to keep that invariant or make the failure loud.
+  starting amounts has to keep that invariant, otherwise a run ends in the `catch` of `Main`.
 - **The simulation is a random walk without a progress guarantee.** Both loops `continue` when the
   drawn amount is zero or when sender and receiver are the same account, so an iteration can do
   nothing at all. They terminate because the draws eventually move money, not because anything
